@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulados ENADE - Sistema de Preparação</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- CABEÇALHO E NAVEGAÇÃO -->
+  <header class="app-header">
+    <div class="logo">
+      <h1>Simulado <span>ENADE</span></h1>
+    </div>
+    <nav class="app-nav">
+      <button onclick="navegarPara('setup')" class="nav-btn active">Novo Simulado</button>
+      <button onclick="navegarPara('dashboard')" class="nav-btn">Dashboard</button>
+      <button onclick="navegarPara('info')" class="nav-btn">Sobre & Tutorial</button>
+      
+      <!-- Botões Dinâmicos de Autenticação -->
+      <button id="nav-auth-btn" onclick="navegarPara('auth')" class="nav-btn btn-highlight">Entrar / Cadastrar</button>
+      
+      <div id="nav-user-info" class="user-menu hidden">
+        <span id="user-display-name"></span>
+        <button onclick="navegarPara('conta')" class="nav-btn">Minha Conta</button>
+        <button onclick="fazerLogout()" class="nav-btn btn-logout">Sair</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. TELA DE SELEÇÃO E CONFIGURAÇÃO DE PROVA -->
+    <section id="screen-setup" class="screen">
+      <div class="card">
+        <h2>Configurar Novo Simulado</h2>
+        <p>Selecione uma ou mais modalidades para gerar até 20 questões aleatórias do banco ENADE:</p>
+        
+        <form id="form-setup" onsubmit="iniciarSimulado(event)">
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" name="modalidades" value="fg_discursiva" checked>
+              Formação Geral Discursiva
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="modalidades" value="fg_objetiva" checked>
+              Formação Geral Objetiva
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="modalidades" value="ce_discursiva" checked>
+              Componente Específico Discursiva
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="modalidades" value="ce_objetiva" checked>
+              Componente Específico Objetiva
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Iniciar Prova</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. TELA DE EXECUÇÃO DO SIMULADO -->
+    <section id="screen-quiz" class="screen hidden">
+      <div class="quiz-header-bar">
+        <div class="progress-info">
+          Questões no Simulado: <span id="total-questoes">0</span>
+        </div>
+        <div class="timer-box">
+          Tempo decorrido: <span id="timer-display">00:00:00</span>
+        </div>
+      </div>
+
+      <form id="form-quiz" onsubmit="finalizarSimulado(event)">
+        <!-- As questões serão injetadas dinamicamente via JavaScript -->
+        <div id="questoes-container"></div>
+
+        <div class="quiz-footer">
+          <button type="submit" class="btn btn-success" id="btn-finalizar">Finalizar e Enviar Respostas</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. TELA DE GABARITO E RESULTADO -->
+    <section id="screen-resultado" class="screen hidden">
+      <div class="card result-card">
+        <h2>Resultado do Simulado</h2>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-title">Nível de Aproveitamento</span>
+            <span class="metric-value" id="res-aproveitamento">0%</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-title">Tempo Total</span>
+            <span class="metric-value" id="res-tempo">00:00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="section-title">Gabarito e Feedback Detalhado</h3>
+      <!-- As questões corrigidas serão exibidas com as cores de destaque e feedback da IA -->
+      <div id="gabarito-detalhes"></div>
+
+      <div class="action-bar">
+        <button onclick="navegarPara('setup')" class="btn btn-primary">Realizar Novo Simulado</button>
+        <button onclick="navegarPara('dashboard')" class="btn btn-secondary">Ir para o Dashboard</button>
+      </div>
+    </section>
+
+    <!-- 4. DASHBOARD DE DESEMPENHO -->
+    <section id="screen-dashboard" class="screen hidden">
+      <h2>Painel de Desempenho</h2>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-title">Simulados Realizados</span>
+          <span class="metric-value" id="dash-total-simulados">0</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-title">Média de Acertos</span>
+          <span class="metric-value" id="dash-media-acertos">0%</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-title">Melhor Tempo</span>
+          <span class="metric-value" id="dash-melhor-tempo">--:--</span>
+        </div>
+      </div>
+
+      <div class="card mt-20">
+        <h3>Desempenho do Último Simulado</h3>
+        <div id="dash-ultimo-simulado-info">
+          <p class="text-muted">Nenhum simulado realizado até o momento.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. TELA DE AUTENTICAÇÃO (LOGIN E CADASTRO) -->
+    <section id="screen-auth" class="screen hidden">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login" onclick="alternarAbaAuth('login')">Entrar</button>
+          <button class="auth-tab" id="tab-cadastro" onclick="alternarAbaAuth('cadastro')">Criar Conta</button>
+        </div>
+
+        <!-- FORMULÁRIO DE LOGIN -->
+        <form id="form-login" class="auth-form" onsubmit="fazerLogin(event)">
+          <h2>Acessar Plataforma</h2>
+          <div class="form-group">
+            <label for="login-email">E-mail:</label>
+            <input type="email" id="login-email" class="form-input" required placeholder="seu@email.com">
+          </div>
+          <div class="form-group">
+            <label for="login-senha">Senha:</label>
+            <input type="password" id="login-senha" class="form-input" required placeholder="******">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Entrar</button>
+        </form>
+
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <form id="form-cadastro" class="auth-form hidden" onsubmit="fazerCadastro(event)">
+          <h2>Criar Nova Conta</h2>
+          <div class="form-group">
+            <label for="cad-nome">Nome Completo:</label>
+            <input type="text" id="cad-nome" class="form-input" required placeholder="Seu Nome">
+          </div>
+          <div class="form-group">
+            <label for="cad-email">E-mail:</label>
+            <input type="email" id="cad-email" class="form-input" required placeholder="seu@email.com">
+          </div>
+          <div class="form-group">
+            <label for="cad-senha">Senha:</label>
+            <input type="password" id="cad-senha" class="form-input" required placeholder="Mínimo 6 caracteres">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Cadastrar e Entrar</button>
+        </form>
+
+        <div id="auth-error-msg" class="auth-error hidden"></div>
+      </div>
+    </section>
+
+    <!-- 6. TELA SOBRE O ENADE, SISTEMA E TUTORIAL -->
+    <section id="screen-info" class="screen hidden">
+      <div class="card">
+        <h2>Sobre o ENADE</h2>
+        <p>O Exame Nacional de Desempenho dos Estudantes (ENADE) avalia o rendimento dos concluintes dos cursos de graduação em relação aos conteúdos programáticos previstos nas diretrizes curriculares do curso.</p>
+
+        <h2>Sobre o Sistema</h2>
+        <p>Esta plataforma foi desenvolvida para possibilitar o treino prático com questões reais de exames anteriores, contando com auxílio de Inteligência Artificial (Google Gemini API) para correção individualizada de questões discursivas.</p>
+
+        <h2>Tutorial de Uso</h2>
+        <ol class="tutorial-list">
+          <li><strong>Escolha as Modalidades:</strong> Na tela inicial, selecione os tipos de questões que deseja responder (Objetivas ou Discursivas de Formação Geral ou Específica).</li>
+          <li><strong>Realize a Prova:</strong> Responda às questões atentamente. O tempo total é cronometrado no topo da página.</li>
+          <li><strong>Envie para Correção:</strong> Ao finalizar, o sistema avaliará automaticamente as opções objetivas e enviará suas respostas discursivas para análise da IA.</li>
+          <li><strong>Consulte o Gabarito:</strong> Veja seu aproveitamento percentual, os itens corretos/incorretos destacados por cor e o feedback textual da IA.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 7. GERENCIAMENTO DE CONTA DA PESSOA USUÁRIA -->
+    <section id="screen-conta" class="screen hidden">
+      <div class="card">
+        <h2>Dados da Conta</h2>
+        <form id="form-conta" onsubmit="atualizarConta(event)">
+          <div class="form-group">
+            <label for="user-nome">Nome Completo:</label>
+            <input type="text" id="user-nome" class="form-input" placeholder="Seu nome" required>
+          </div>
+          <div class="form-group">
+            <label for="user-email">E-mail:</label>
+            <input type="email" id="user-email" class="form-input" placeholder="seu@email.com" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </form>
+
+        <hr class="divider">
+
+        <div class="danger-zone">
+          <h3>Zona de Perigo</h3>
+          <p>A exclusão da conta é permanente e apagará todo o histórico de simulados realizados.</p>
+          <button onclick="excluirConta()" class="btn btn-danger">Excluir Minha Conta</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

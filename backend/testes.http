@@ -1,0 +1,29 @@
+### 1. Testar Geração de Simulado (Sorteio de Questões)
+POST http://localhost:3000/api/simulado/gerar
+Content-Type: application/json
+
+{
+  "modalidades": ["fg_discursiva", "ce_discursiva", "fg_objetiva", "ce_objetiva"]
+}
+
+###
+
+### 2. Testar Finalização de Simulado e Correção com Gemini IA
+POST http://localhost:3000/api/simulado/finalizar
+Content-Type: application/json
+
+{
+  "usuarioId": null,
+  "modalidades": ["fg_discursiva", "ce_objetiva"],
+  "tempoSegundos": 145,
+  "respostas": [
+    {
+      "questaoId": 1,
+      "resposta": "A arte atua questionando as normas estabelecidas pela cultura. A Constituição garante a liberdade artística no artigo 5. Duas ações educativas seriam rodas de conversa nas escolas e visitas guiadas a museus da cidade."
+    },
+    {
+      "questaoId": 7,
+      "resposta": "C"
+    }
+  ]
+}

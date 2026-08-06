@@ -10,7 +10,8 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * POST /api/simulado/gerar
- * Recebe as modalidades escolhidas e sorteia até 20 questões aleatórias.
+ * Recebe as modalidades escolhidas e sorteia até 20 questões aleatórias
+ * garantindo no máximo 3 discursivas por simulado.
  */
 router.post('/gerar', async (req, res) => {
   const { modalidades } = req.body;
@@ -20,19 +21,47 @@ router.post('/gerar', async (req, res) => {
   }
 
   try {
-    const [questoes] = await pool.query(
-      `SELECT id, modalidade, enunciado, opcoes, ano_enade 
-       FROM questoes 
-       WHERE modalidade IN (?) 
-       ORDER BY RAND() 
-       LIMIT 20`,
-      [modalidades]
-    );
+    const modalidadesDiscursivas = modalidades.filter(m => m.includes('discursiva'));
+    const modalidadesObjetivas = modalidades.filter(m => m.includes('objetiva'));
 
-    res.json({ total: questoes.length, questoes });
+    let discursivas = [];
+    let objetivas = [];
+
+    // 1. Sorteia no máximo 3 questões discursivas (se selecionadas)
+    if (modalidadesDiscursivas.length > 0) {
+      const [resDiscursivas] = await pool.query(
+        `SELECT id, modalidade, enunciado, opcoes, ano_enade 
+         FROM questoes 
+         WHERE modalidade IN (?) 
+         ORDER BY RAND() 
+         LIMIT 3`,
+        [modalidadesDiscursivas]
+      );
+      discursivas = resDiscursivas;
+    }
+
+    // 2. Completa até 20 questões com as questões objetivas
+    const qtdObjetivasNecessarias = 20 - discursivas.length;
+
+    if (modalidadesObjetivas.length > 0 && qtdObjetivasNecessarias > 0) {
+      const [resObjetivas] = await pool.query(
+        `SELECT id, modalidade, enunciado, opcoes, ano_enade 
+         FROM questoes 
+         WHERE modalidade IN (?) 
+         ORDER BY RAND() 
+         LIMIT ?`,
+        [modalidadesObjetivas, qtdObjetivasNecessarias]
+      );
+      objetivas = resObjetivas;
+    }
+
+    // 3. Mescla e embaralha a ordem final das questões
+    const todasQuestoes = [...discursivas, ...objetivas].sort(() => Math.random() - 0.5);
+
+    res.json({ total: todasQuestoes.length, questoes: todasQuestoes });
   } catch (error) {
     console.error('Erro ao gerar simulado:', error);
-    res.status(500).json({ erro: 'Erro interno no servidor.' });
+    res.status(500).json({ erro: 'Erro interno no servidor ao gerar simulado.' });
   }
 });
 
@@ -72,9 +101,10 @@ router.post('/finalizar', async (req, res) => {
           modalidade: questao.modalidade,
           enunciado: questao.enunciado,
           opcoes: questao.opcoes,
-          respostaUsuario: item.resposta,
+          respostaUsuario: item.resposta || null,
           respostaCorreta: questao.resposta_correta,
           ehCorreta,
+          feedbackIA: null,
           notaPercentual
         });
       } 
@@ -90,14 +120,16 @@ router.post('/finalizar', async (req, res) => {
 
         notaPercentual = resultadoIa.nota;
         feedback = resultadoIa.feedback;
+        ehCorreta = notaPercentual >= 70; // Considera correto acertos >= 70%
         somaNotas += notaPercentual;
 
         detalhamento.push({
           questaoId: questao.id,
           modalidade: questao.modalidade,
           enunciado: questao.enunciado,
-          respostaUsuario: item.resposta,
+          respostaUsuario: item.resposta || null,
           padraoResposta: questao.padrao_resposta,
+          ehCorreta,
           feedbackIA: feedback,
           notaPercentual
         });
@@ -110,7 +142,7 @@ router.post('/finalizar', async (req, res) => {
     const [resultSimulado] = await pool.query(
       `INSERT INTO simulados (usuario_id, modalidades_selecionadas, tempo_segundos, aproveitamento_percentual)
        VALUES (?, ?, ?, ?)`,
-      [usuarioId || null, JSON.stringify(modalidades), tempoSegundos, aproveitamentoFinal]
+      [usuarioId || null, JSON.stringify(modalidades || []), tempoSegundos || 0, aproveitamentoFinal]
     );
 
     const simuladoId = resultSimulado.insertId;

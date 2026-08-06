@@ -16,21 +16,26 @@ router.post('/cadastro', async (req, res) => {
     return res.status(400).json({ erro: 'Preencha todos os campos.' });
   }
 
+  const emailTratado = String(email).trim().toLowerCase();
+  const senhaTratada = String(senha).trim();
+  const nomeTratado = String(nome).trim();
+
   try {
-    const [[usuarioExiste]] = await pool.query('SELECT id FROM usuarios WHERE email = ?', [email]);
+    const [[usuarioExiste]] = await pool.query('SELECT id FROM usuarios WHERE email = ?', [emailTratado]);
     if (usuarioExiste) {
       return res.status(400).json({ erro: 'Este e-mail já está cadastrado.' });
     }
 
-    const senhaHash = await bcrypt.hash(senha, 10);
+    // Gera o Hash limpo
+    const senhaHash = await bcrypt.hash(senhaTratada, 10);
 
     const [result] = await pool.query(
       'INSERT INTO usuarios (nome, email, senha) VALUES (?, ?, ?)',
-      [nome, email, senhaHash]
+      [nomeTratado, emailTratado, senhaHash]
     );
 
     const token = jwt.sign(
-      { id: result.insertId, nome, email },
+      { id: result.insertId, nome: nomeTratado, email: emailTratado },
       process.env.JWT_SECRET || 'secret_key',
       { expiresIn: '7d' }
     );
@@ -38,7 +43,7 @@ router.post('/cadastro', async (req, res) => {
     res.status(201).json({
       mensagem: 'Usuário cadastrado com sucesso!',
       token,
-      usuario: { id: result.insertId, nome, email }
+      usuario: { id: result.insertId, nome: nomeTratado, email: emailTratado }
     });
 
   } catch (error) {
@@ -57,14 +62,28 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ erro: 'Informe e-mail e senha.' });
   }
 
+  const emailTratado = String(email).trim().toLowerCase();
+  const senhaTratada = String(senha).trim();
+
   try {
-    const [[usuario]] = await pool.query('SELECT * FROM usuarios WHERE email = ?', [email]);
+    const [[usuario]] = await pool.query('SELECT * FROM usuarios WHERE email = ?', [emailTratado]);
+
+    console.log('\n=== LOG DETALHADO DO LOGIN ===');
+    console.log('Email buscado:', emailTratado);
+    console.log('Usuário retornado do MySQL:', usuario ? `ID ${usuario.id} (${usuario.email})` : 'Nenhum');
 
     if (!usuario) {
       return res.status(401).json({ erro: 'E-mail ou senha inválidos.' });
     }
 
-    const senhaValida = await bcrypt.compare(senha, usuario.senha);
+    console.log('Hash gravado no Banco:', usuario.senha);
+    console.log('Comprimento do Hash:', usuario.senha ? usuario.senha.length : 0);
+
+    const senhaValida = await bcrypt.compare(senhaTratada, usuario.senha);
+    console.log('Senha informada no login:', senhaTratada);
+    console.log('Resultado bcrypt.compare():', senhaValida);
+    console.log('===============================\n');
+
     if (!senhaValida) {
       return res.status(401).json({ erro: 'E-mail ou senha inválidos.' });
     }
@@ -89,7 +108,6 @@ router.post('/login', async (req, res) => {
 
 /**
  * PUT /api/auth/perfil
- * Atualiza o nome e/ou e-mail do usuário logado
  */
 router.put('/perfil', autenticarToken, async (req, res) => {
   const { nome, email } = req.body;
@@ -99,11 +117,13 @@ router.put('/perfil', autenticarToken, async (req, res) => {
     return res.status(400).json({ erro: 'Nome e e-mail são obrigatórios.' });
   }
 
+  const emailTratado = String(email).trim().toLowerCase();
+  const nomeTratado = String(nome).trim();
+
   try {
-    // Verifica se o novo e-mail já está em uso por outro usuário
     const [[emailExiste]] = await pool.query(
       'SELECT id FROM usuarios WHERE email = ? AND id != ?',
-      [email, usuarioId]
+      [emailTratado, usuarioId]
     );
 
     if (emailExiste) {
@@ -112,12 +132,11 @@ router.put('/perfil', autenticarToken, async (req, res) => {
 
     await pool.query(
       'UPDATE usuarios SET nome = ?, email = ? WHERE id = ?',
-      [nome, email, usuarioId]
+      [nomeTratado, emailTratado, usuarioId]
     );
 
-    // Gera um novo token com os dados atualizados
     const novoToken = jwt.sign(
-      { id: usuarioId, nome, email },
+      { id: usuarioId, nome: nomeTratado, email: emailTratado },
       process.env.JWT_SECRET || 'secret_key',
       { expiresIn: '7d' }
     );
@@ -125,7 +144,7 @@ router.put('/perfil', autenticarToken, async (req, res) => {
     res.json({
       mensagem: 'Perfil atualizado com sucesso!',
       token: novoToken,
-      usuario: { id: usuarioId, nome, email }
+      usuario: { id: usuarioId, nome: nomeTratado, email: emailTratado }
     });
 
   } catch (error) {
@@ -136,16 +155,12 @@ router.put('/perfil', autenticarToken, async (req, res) => {
 
 /**
  * DELETE /api/auth/perfil
- * Remove a conta do usuário e desvincula seus simulados
  */
 router.delete('/perfil', autenticarToken, async (req, res) => {
   const usuarioId = req.usuario.id;
 
   try {
-    // 1. Define usuario_id como NULL nos simulados realizados por este usuário
     await pool.query('UPDATE simulados SET usuario_id = NULL WHERE usuario_id = ?', [usuarioId]);
-
-    // 2. Apaga a conta do usuário
     await pool.query('DELETE FROM usuarios WHERE id = ?', [usuarioId]);
 
     res.json({ mensagem: 'Conta excluída com sucesso.' });

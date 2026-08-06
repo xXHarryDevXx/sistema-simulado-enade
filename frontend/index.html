@@ -18,9 +18,13 @@
       <button onclick="navegarPara('dashboard')" class="nav-btn">Dashboard</button>
       <button onclick="navegarPara('info')" class="nav-btn">Sobre & Tutorial</button>
       
-      <!-- Botões Dinâmicos de Autenticação -->
-      <button id="nav-auth-btn" onclick="navegarPara('auth')" class="nav-btn btn-highlight">Entrar / Cadastrar</button>
+      <!-- Botões de Autenticação (Exibidos quando DESLOGADO) -->
+      <div id="nav-guest-actions" class="auth-buttons-group">
+        <button onclick="abrirAuth('login')" class="nav-btn btn-highlight">Entrar</button>
+        <button onclick="abrirAuth('cadastro')" class="nav-btn">Cadastrar</button>
+      </div>
       
+      <!-- Menu do Usuário (Exibido quando LOGADO) -->
       <div id="nav-user-info" class="user-menu hidden">
         <span id="user-display-name"></span>
         <button onclick="navegarPara('conta')" class="nav-btn">Minha Conta</button>
@@ -74,7 +78,6 @@
       </div>
 
       <form id="form-quiz" onsubmit="finalizarSimulado(event)">
-        <!-- As questões serão injetadas dinamicamente via JavaScript -->
         <div id="questoes-container"></div>
 
         <div class="quiz-footer">
@@ -100,7 +103,6 @@
       </div>
 
       <h3 class="section-title">Gabarito e Feedback Detalhado</h3>
-      <!-- As questões corrigidas serão exibidas com as cores de destaque e feedback da IA -->
       <div id="gabarito-detalhes"></div>
 
       <div class="action-bar">

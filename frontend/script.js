@@ -25,13 +25,16 @@ function verificarSessao() {
   const token = localStorage.getItem('token');
   const user = localStorage.getItem('usuario');
 
-  const navAuthBtn = document.getElementById('nav-auth-btn');
+  // Elementos do HTML
+  const navGuestActions = document.getElementById('nav-guest-actions');
   const navUserInfo = document.getElementById('nav-user-info');
   const userDisplayName = document.getElementById('user-display-name');
 
   if (token && user) {
     usuarioLogado = JSON.parse(user);
-    if (navAuthBtn) navAuthBtn.classList.add('hidden');
+    
+    // Oculta os botões Entrar/Cadastrar e exibe o Menu do Usuário
+    if (navGuestActions) navGuestActions.classList.add('hidden');
     if (navUserInfo) navUserInfo.classList.remove('hidden');
     if (userDisplayName) userDisplayName.innerText = `Olá, ${usuarioLogado.nome.split(' ')[0]}`;
 
@@ -42,9 +45,16 @@ function verificarSessao() {
     if (inputEmail) inputEmail.value = usuarioLogado.email;
   } else {
     usuarioLogado = null;
-    if (navAuthBtn) navAuthBtn.classList.remove('hidden');
+    
+    // Exibe os botões Entrar/Cadastrar e oculta o Menu do Usuário
+    if (navGuestActions) navGuestActions.classList.remove('hidden');
     if (navUserInfo) navUserInfo.classList.add('hidden');
   }
+}
+
+function abrirAuth(aba) {
+  navegarPara('auth');
+  alternarAbaAuth(aba || 'login');
 }
 
 function alternarAbaAuth(aba) {
@@ -54,26 +64,48 @@ function alternarAbaAuth(aba) {
   const tabCad = document.getElementById('tab-cadastro');
   const errorMsg = document.getElementById('auth-error-msg');
 
+  // Esconde mensagem de erro ao trocar de aba
   if (errorMsg) errorMsg.classList.add('hidden');
 
   if (aba === 'login') {
-    formLogin.classList.remove('hidden');
-    formCad.classList.add('hidden');
-    tabLogin.classList.add('active');
-    tabCad.classList.remove('active');
-  } else {
-    formLogin.classList.add('hidden');
-    formCad.classList.remove('hidden');
-    tabLogin.classList.remove('active');
-    tabCad.classList.add('active');
+    if (formLogin) formLogin.classList.remove('hidden');
+    if (formCad) formCad.classList.add('hidden');
+
+    if (tabLogin) tabLogin.classList.add('active');
+    if (tabCad) tabCad.classList.remove('active');
+  } else if (aba === 'cadastro') {
+    if (formCad) formCad.classList.remove('hidden');
+    if (formLogin) formLogin.classList.add('hidden');
+
+    if (tabCad) tabCad.classList.add('active');
+    if (tabLogin) tabLogin.classList.remove('active');
   }
 }
 
 async function fazerLogin(event) {
-  event.preventDefault();
-  const email = document.getElementById('login-email').value;
-  const senha = document.getElementById('login-senha').value;
+  if (event) event.preventDefault();
+
+  const emailInput = document.getElementById('login-email');
+  const senhaInput = document.getElementById('login-senha');
   const errorMsg = document.getElementById('auth-error-msg');
+
+  if (!emailInput || !senhaInput) {
+    console.error('Campos de login não foram encontrados no DOM!');
+    return;
+  }
+
+  const email = emailInput.value.trim().toLowerCase();
+  const senha = senhaInput.value.trim();
+
+  console.log('>>> [FRONTEND LOGIN] Enviando dados:', { email, senhaComprimento: senha.length });
+
+  if (!email || !senha) {
+    if (errorMsg) {
+      errorMsg.innerText = 'Preencha o e-mail e a senha para entrar.';
+      errorMsg.classList.remove('hidden');
+    }
+    return;
+  }
 
   try {
     const res = await fetch(`${AUTH_API_URL}/login`, {
@@ -85,12 +117,15 @@ async function fazerLogin(event) {
     const data = await res.json();
 
     if (!res.ok) {
+      console.warn('>>> [FRONTEND LOGIN] Falha na API:', data);
       if (errorMsg) {
         errorMsg.innerText = data.erro || 'Falha ao realizar login.';
         errorMsg.classList.remove('hidden');
       }
       return;
     }
+
+    console.log('>>> [FRONTEND LOGIN] Sucesso! Token recebido:', data.token ? 'SIM' : 'NÃO');
 
     localStorage.setItem('token', data.token);
     localStorage.setItem('usuario', JSON.stringify(data.usuario));
@@ -99,6 +134,7 @@ async function fazerLogin(event) {
     navegarPara('setup');
 
   } catch (err) {
+    console.error('>>> [FRONTEND LOGIN] Erro de rede:', err);
     if (errorMsg) {
       errorMsg.innerText = 'Erro ao conectar ao servidor.';
       errorMsg.classList.remove('hidden');
@@ -107,11 +143,31 @@ async function fazerLogin(event) {
 }
 
 async function fazerCadastro(event) {
-  event.preventDefault();
-  const nome = document.getElementById('cad-nome').value;
-  const email = document.getElementById('cad-email').value;
-  const senha = document.getElementById('cad-senha').value;
+  if (event) event.preventDefault();
+
+  const nomeInput = document.getElementById('cad-nome');
+  const emailInput = document.getElementById('cad-email');
+  const senhaInput = document.getElementById('cad-senha');
   const errorMsg = document.getElementById('auth-error-msg');
+
+  if (!nomeInput || !emailInput || !senhaInput) {
+    console.error('Campos de cadastro não foram encontrados no DOM!');
+    return;
+  }
+
+  const nome = nomeInput.value.trim();
+  const email = emailInput.value.trim().toLowerCase();
+  const senha = senhaInput.value.trim();
+
+  console.log('>>> [FRONTEND CADASTRO] Enviando dados:', { nome, email, senhaComprimento: senha.length });
+
+  if (!nome || !email || !senha) {
+    if (errorMsg) {
+      errorMsg.innerText = 'Preencha todos os campos do cadastro.';
+      errorMsg.classList.remove('hidden');
+    }
+    return;
+  }
 
   try {
     const res = await fetch(`${AUTH_API_URL}/cadastro`, {
@@ -123,12 +179,15 @@ async function fazerCadastro(event) {
     const data = await res.json();
 
     if (!res.ok) {
+      console.warn('>>> [FRONTEND CADASTRO] Falha na API:', data);
       if (errorMsg) {
         errorMsg.innerText = data.erro || 'Falha ao realizar cadastro.';
         errorMsg.classList.remove('hidden');
       }
       return;
     }
+
+    console.log('>>> [FRONTEND CADASTRO] Sucesso! Registrado no MySQL');
 
     localStorage.setItem('token', data.token);
     localStorage.setItem('usuario', JSON.stringify(data.usuario));
@@ -137,6 +196,7 @@ async function fazerCadastro(event) {
     navegarPara('setup');
 
   } catch (err) {
+    console.error('>>> [FRONTEND CADASTRO] Erro de rede:', err);
     if (errorMsg) {
       errorMsg.innerText = 'Erro ao conectar ao servidor.';
       errorMsg.classList.remove('hidden');
@@ -325,7 +385,7 @@ async function finalizarSimulado(event) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        usuarioId: usuarioLogado ? usuarioLogado.id : null, // Associa ao Usuário logado
+        usuarioId: usuarioLogado ? usuarioLogado.id : null,
         modalidades: simuladoAtual.modalidades,
         tempoSegundos: simuladoAtual.tempoSegundos,
         respostas
@@ -380,13 +440,12 @@ function exibirResultadoEGabarito(resultado) {
         const ehMarcadaPeloAluno = (op.letra === d.respostaUsuario);
         const ehRespostaCorretaOficial = (op.letra === d.respostaCorreta);
 
-        // APLICAÇÃO DAS REGRAS VISUAIS DE CORES
         if (ehMarcadaPeloAluno && d.ehCorreta) {
-          classeDestaque = 'correta-aluno'; // VERDE (Acerto)
+          classeDestaque = 'correta-aluno';
         } else if (ehMarcadaPeloAluno && !d.ehCorreta) {
-          classeDestaque = 'incorreta-aluno'; // VERMELHO (Erro)
+          classeDestaque = 'incorreta-aluno';
         } else if (!d.ehCorreta && ehRespostaCorretaOficial) {
-          classeDestaque = 'gabarito-oficial-destaque'; // AMARELO (Correta Oficial)
+          classeDestaque = 'gabarito-oficial-destaque';
         }
 
         htmlConteudo += `
@@ -459,12 +518,10 @@ async function carregarDashboard() {
       return;
     }
 
-    // Preenche os cards de métricas acumuladas
     dashTotal.innerText = data.totalSimulados;
     dashMedia.innerText = `${data.mediaAcertos}%`;
     dashTempo.innerText = formatarTempo(data.melhorTempoSegundos);
 
-    // Preenche as informações do último simulado
     const ultimo = data.ultimoSimulado;
     const dataFormatada = new Date(ultimo.data_realizacao).toLocaleDateString('pt-BR', {
       day: '2-digit',
@@ -510,8 +567,8 @@ async function atualizarConta(event) {
     return;
   }
 
-  const nome = document.getElementById('user-nome').value;
-  const email = document.getElementById('user-email').value;
+  const nome = document.getElementById('user-nome').value.trim();
+  const email = document.getElementById('user-email').value.trim().toLowerCase();
 
   try {
     const res = await fetch(`${AUTH_API_URL}/perfil`, {
@@ -530,7 +587,6 @@ async function atualizarConta(event) {
       return;
     }
 
-    // Atualiza o token e os dados salvos no localStorage
     localStorage.setItem('token', data.token);
     localStorage.setItem('usuario', JSON.stringify(data.usuario));
 
@@ -566,7 +622,6 @@ async function excluirConta() {
         return;
       }
 
-      // Limpa dados locais e reinicia
       localStorage.removeItem('token');
       localStorage.removeItem('usuario');
       alert('Sua conta foi excluída com sucesso.');

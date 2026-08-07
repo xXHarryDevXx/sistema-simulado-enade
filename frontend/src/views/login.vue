@@ -5,11 +5,10 @@
       <!-- Lado Esquerdo: Hero Banner -->
       <div class="col-lg-6 d-none d-lg-flex hero-panel align-items-center justify-content-center p-5 text-white">
         <div class="hero-box">
-          <h1 class="display-3 fw-bold mb-3">Simula<span class="text-info">ENADE</span></h1>
+          <h1 class="display-3 fw-bold mb-3">Simula<span class="text-primary-blue">Enade</span></h1>
           <p class="fs-3 text-light-50 mb-4">
-            Plataforma oficial de simulados do Enade de  Bacharelado em Sistemas de Informação - UFRA. Pratique com questões reais, acompanhe métricas de desempenho e prepare-se com eficiência.
+            Plataforma oficial de simulados do Enade de Bacharelado em Sistemas de Informação - UFRA. Pratique com questões reais, acompanhe métricas de desempenho e prepare-se com eficiência.
           </p>
-          
         </div>
       </div>
 

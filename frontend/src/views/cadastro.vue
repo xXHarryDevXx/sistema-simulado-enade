@@ -5,7 +5,7 @@
       <!-- Lado Esquerdo: Hero Banner -->
       <div class="col-lg-5 d-none d-lg-flex hero-panel align-items-center justify-content-center p-5 text-white">
         <div class="hero-box">
-          <h1 class="display-4 fw-bold mb-3">Simula<span class="text-info">ENADE</span></h1>
+          <h1 class="display-4 fw-bold mb-3">Simula<span style="color: #ffffff !important;">Enade</span></h1>
           <p class="fs-4 text-light-50 mb-4">
             Crie sua conta para acompanhar seu desempenho em simulados, histórico de acertos por área e evoluir na sua preparação acadêmica.
           </p>

@@ -1,0 +1,125 @@
+/* ==========================================================================
+   1. VARIÁVEIS E CONFIGURAÇÕES GERAIS (MANTIDAS DO SEU STYLE.CSS ORIGINAL)
+   ========================================================================== */
+:root {
+  --primary-color: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-blue: #0066ff;
+  --secondary-color: #64748b;
+  --bg-color: #f8fafc;
+  --card-bg: #ffffff;
+  --text-color: #1e293b;
+  --border-color: #e2e8f0;
+  
+  /* Cores específicas do Gabarito */
+  --correct-bg: #d1fae5;
+  --correct-border: #10b981;
+  --correct-text: #065f46;
+
+  --incorrect-bg: #fee2e2;
+  --incorrect-border: #ef4444;
+  --incorrect-text: #991b1b;
+
+  --highlight-bg: #fef3c7;
+  --highlight-border: #f59e0b;
+  --highlight-text: #92400e;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   2. CLASSES UTILITÁRIAS PERSONALIZADAS DO SIMULAENADE
+   ========================================================================== */
+.text-primary-blue {
+  color: var(--primary-blue) !important;
+}
+
+.btn-primary-blue {
+  background-color: #007bff;
+  border-color: #007bff;
+  color: #ffffff;
+}
+
+.btn-primary-blue:hover {
+  background-color: #0056b3;
+  border-color: #0056b3;
+  color: #ffffff;
+}
+
+.btn-outline-primary-blue {
+  color: #007bff;
+  border-color: #007bff;
+}
+
+.btn-outline-primary-blue:hover {
+  background-color: #007bff;
+  color: #ffffff;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.select-none {
+  user-select: none;
+}
+
+/* ==========================================================================
+   3. ESTILOS DO GABARITO (DESTAQUES VERDE, VERMELHO E AMARELO)
+   ========================================================================== */
+
+/* Alternativa marcada pelo discente e CORRETA -> VERDE */
+.opcao-item.correta-aluno, 
+.correta-aluno {
+  background-color: var(--correct-bg) !important;
+  border-color: var(--correct-border) !important;
+  color: var(--correct-text) !important;
+  font-weight: 600;
+}
+
+/* Alternativa marcada pelo discente e INCORRETA -> VERMELHO */
+.opcao-item.incorreta-aluno,
+.incorreta-aluno {
+  background-color: var(--incorrect-bg) !important;
+  border-color: var(--incorrect-border) !important;
+  color: var(--incorrect-text) !important;
+}
+
+/* Alternativa correta destacada quando o discente errou -> AMARELO */
+.opcao-item.gabarito-oficial-destaque,
+.gabarito-oficial-destaque {
+  background-color: var(--highlight-bg) !important;
+  border-color: var(--highlight-border) !important;
+  color: var(--highlight-text) !important;
+  font-weight: 700;
+}
+
+/* Card de Feedback da IA (Questões Discursivas) */
+.feedback-ia-card {
+  margin-top: 1rem;
+  padding: 1rem;
+  background-color: #f0f9ff;
+  border-left: 4px solid var(--primary-color);
+  border-radius: 6px;
+}
+
+.feedback-ia-card h4 {
+  color: #0369a1;
+  margin-bottom: 0.5rem;
+}
+
+/* Modal personalizado de Exclusão */
+.modal-backdrop-custom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+}

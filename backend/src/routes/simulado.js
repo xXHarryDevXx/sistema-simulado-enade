@@ -200,24 +200,76 @@ router.get('/historico', autenticarToken, async (req, res) => {
     const mediaAcertos = Math.round(somaPercentuais / totalSimulados);
     const melhorTempoSegundos = Math.min(...simulados.map(s => s.tempo_segundos));
 
-    // Formata o último simulado para responder no padrão esperado pelo frontend
-    const ultimo = simulados[0];
-    const ultimoSimuladoFormatado = {
-      ...ultimo,
-      percentual_acertos: ultimo.aproveitamento_percentual
-    };
+    // Padroniza as chaves de todos os itens do histórico para evitar divergências no front-end
+    const historicoFormatado = simulados.map(s => ({
+      ...s,
+      percentual_acertos: Number(s.aproveitamento_percentual),
+      aproveitamentoPercentual: Number(s.aproveitamento_percentual)
+    }));
 
     res.json({
       totalSimulados,
       mediaAcertos,
       melhorTempoSegundos,
-      ultimoSimulado: ultimoSimuladoFormatado,
-      historico: simulados
+      ultimoSimulado: historicoFormatado[0],
+      historico: historicoFormatado
     });
 
   } catch (error) {
     console.error('Erro ao buscar histórico do Dashboard:', error);
     res.status(500).json({ erro: 'Erro ao carregar dados do Dashboard.' });
+  }
+});
+
+/**
+ * GET /api/simulado/:id
+ * Busca os detalhes de um simulado específico para carregar no Gabarito
+ */
+router.get('/:id', autenticarToken, async (req, res) => {
+  const { id } = req.params;
+  const usuarioId = req.usuario.id;
+
+  try {
+    const [[simulado]] = await pool.query(
+      `SELECT id, tempo_segundos, aproveitamento_percentual, data_realizacao
+       FROM simulados
+       WHERE id = ? AND (usuario_id = ? OR usuario_id IS NULL)`,
+      [id, usuarioId]
+    );
+
+    if (!simulado) {
+      return res.status(404).json({ erro: 'Simulado não encontrado.' });
+    }
+
+    const [detalhamento] = await pool.query(
+      `SELECT 
+        r.questao_id AS questaoId,
+        r.resposta_usuario AS respostaUsuario,
+        r.eh_correta AS ehCorreta,
+        r.feedback_ia AS feedbackIA,
+        r.nota_percentual AS notaPercentual,
+        q.modalidade,
+        q.enunciado,
+        q.opcoes,
+        q.resposta_correta AS respostaCorreta,
+        q.padrao_resposta AS padraoResposta
+       FROM respostas_simulado r
+       JOIN questoes q ON r.questao_id = q.id
+       WHERE r.simulado_id = ?`,
+      [id]
+    );
+
+    res.json({
+      simuladoId: simulado.id,
+      aproveitamentoPercentual: Number(simulado.aproveitamento_percentual),
+      tempoSegundos: simulado.tempo_segundos,
+      data_realizacao: simulado.data_realizacao,
+      detalhamento
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar detalhamento do simulado:', error);
+    res.status(500).json({ erro: 'Erro ao carregar gabarito do simulado.' });
   }
 });
 
